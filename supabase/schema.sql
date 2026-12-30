@@ -41,19 +41,28 @@ create table if not exists public.weekly_expenses (
 create index if not exists idx_weekly_expenses_week_id on public.weekly_expenses(week_id);
 create index if not exists idx_to_pay_items_status on public.to_pay_items(is_paid, due_date);
 
+-- Table privileges for Supabase publishable (anon) & authenticated roles
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on table public.to_pay_items to anon, authenticated;
+grant select, insert, update, delete on table public.weeks to anon, authenticated;
+grant select, insert, update, delete on table public.weekly_expenses to anon, authenticated;
+
 -- Row Level Security (open to publishable/anon key; app uses shared PIN gate)
 alter table public.to_pay_items enable row level security;
 alter table public.weeks enable row level security;
 alter table public.weekly_expenses enable row level security;
 
 drop policy if exists "Allow all access to to_pay_items" on public.to_pay_items;
-create policy "Allow all access to to_pay_items" on public.to_pay_items for all using (true) with check (true);
+create policy "Allow all access to to_pay_items" on public.to_pay_items
+  for all to anon, authenticated using (true) with check (true);
 
 drop policy if exists "Allow all access to weeks" on public.weeks;
-create policy "Allow all access to weeks" on public.weeks for all using (true) with check (true);
+create policy "Allow all access to weeks" on public.weeks
+  for all to anon, authenticated using (true) with check (true);
 
 drop policy if exists "Allow all access to weekly_expenses" on public.weekly_expenses;
-create policy "Allow all access to weekly_expenses" on public.weekly_expenses for all using (true) with check (true);
+create policy "Allow all access to weekly_expenses" on public.weekly_expenses
+  for all to anon, authenticated using (true) with check (true);
 
 -- ============================================================================
 -- Migrated Data from Money_Tracker.xlsx
