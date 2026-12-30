@@ -6,7 +6,6 @@ import {
   CheckCircle2,
   Leaf,
   Lock,
-  RefreshCw,
 } from 'lucide-react';
 import {
   addToPayItem,
@@ -34,7 +33,6 @@ export function MoneyTrackerApp() {
   const [unlocked, setUnlocked] = useState<boolean | null>(null);
   const [tab, setTab] = useState<ActiveTab>('to-pay');
   const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
   const [source, setSource] = useState<'supabase' | 'local'>('local');
   const [noticeDismissed, setNoticeDismissed] = useState(false);
 
@@ -60,34 +58,29 @@ export function MoneyTrackerApp() {
     }
   }, []);
 
-  const loadData = useCallback(
-    async (isRefresh = false) => {
-      if (isRefresh) setRefreshing(true);
-      else setLoading(true);
-      try {
-        const snap = await fetchAllData();
-        setToPayItems(snap.toPayItems);
-        setWeeks(snap.weeks);
-        setExpenses(snap.expenses);
-        setSource(snap.source);
-        setSelectedWeekId((curr) => {
-          if (curr && snap.weeks.some((w) => w.id === curr)) return curr;
-          return snap.weeks[snap.weeks.length - 1]?.id || null;
-        });
-      } catch (err) {
-        const msg = err instanceof Error ? err.message : 'Failed to load data';
-        showToast(msg);
-      } finally {
-        setLoading(false);
-        setRefreshing(false);
-      }
-    },
-    [showToast]
-  );
+  const loadData = useCallback(async () => {
+    setLoading(true);
+    try {
+      const snap = await fetchAllData();
+      setToPayItems(snap.toPayItems);
+      setWeeks(snap.weeks);
+      setExpenses(snap.expenses);
+      setSource(snap.source);
+      setSelectedWeekId((curr) => {
+        if (curr && snap.weeks.some((w) => w.id === curr)) return curr;
+        return snap.weeks[snap.weeks.length - 1]?.id || null;
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Failed to load data';
+      showToast(msg);
+    } finally {
+      setLoading(false);
+    }
+  }, [showToast]);
 
   useEffect(() => {
     if (unlocked) {
-      loadData(false);
+      loadData();
     }
   }, [unlocked, loadData]);
 
@@ -222,20 +215,6 @@ export function MoneyTrackerApp() {
           </nav>
 
           <div className="header-actions">
-            <button
-              type="button"
-              className="icon-btn"
-              onClick={() => loadData(true)}
-              aria-label="Refresh data"
-              title="Refresh"
-            >
-              <RefreshCw
-                size={17}
-                style={{
-                  animation: refreshing ? 'spin 0.7s linear infinite' : 'none',
-                }}
-              />
-            </button>
             <button
               type="button"
               className="icon-btn"

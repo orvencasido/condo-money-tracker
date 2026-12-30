@@ -423,18 +423,37 @@ button {
    Week Selector Strip & Filter Pills
    ============================================================================ */
 
+.week-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
 .pill-strip {
+  flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 8px;
   overflow-x: auto;
-  padding: 2px 0 12px;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
+  padding: 2px 2px 6px;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(78, 107, 80, 0.28) transparent;
 }
 
 .pill-strip::-webkit-scrollbar {
-  display: none;
+  height: 4px;
+}
+
+.pill-strip::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.pill-strip::-webkit-scrollbar-thumb {
+  background: rgba(78, 107, 80, 0.25);
+  border-radius: 99px;
 }
 
 .week-pill {
@@ -450,6 +469,16 @@ button {
   transition: all 0.16s ease;
 }
 
+.week-pill:hover:not(.active) {
+  background: var(--matcha-soft);
+  border-color: rgba(78, 107, 80, 0.28);
+  color: var(--matcha-ink);
+}
+
+.week-pill:active {
+  transform: scale(0.97);
+}
+
 .week-pill.active {
   background: var(--matcha);
   border-color: var(--matcha);
@@ -461,6 +490,7 @@ button {
   flex-shrink: 0;
   height: 36px;
   padding: 0 13px;
+  margin-bottom: 4px;
   border-radius: var(--radius-pill);
   border: 1px dashed var(--matcha-muted);
   color: var(--matcha);
@@ -469,12 +499,17 @@ button {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  background: transparent;
-  transition: background 0.15s ease;
+  background: var(--surface);
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
 }
 
 .week-pill-add:hover {
   background: var(--matcha-soft);
+  border-color: var(--matcha);
+}
+
+.week-pill-add:active {
+  transform: scale(0.97);
 }
 
 .week-toolbar {

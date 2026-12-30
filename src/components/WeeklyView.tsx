@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Download,
   Pencil,
@@ -262,6 +262,25 @@ export function WeeklyView({
     onNotify(`Exported ${activeWeek.name} (.xlsx)`);
   };
 
+  const pillStripRef = useRef<HTMLDivElement | null>(null);
+  const activePillRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    activePillRef.current?.scrollIntoView({
+      behavior: 'smooth',
+      inline: 'nearest',
+      block: 'nearest',
+    });
+  }, [activeWeek?.id]);
+
+  const handleStripWheel = (e: React.WheelEvent<HTMLDivElement>) => {
+    const el = pillStripRef.current;
+    if (!el) return;
+    if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+      el.scrollLeft += e.deltaY;
+    }
+  };
+
   return (
     <section aria-label="Weekly expense sheets">
       <div className="section-header">
@@ -282,23 +301,35 @@ export function WeeklyView({
         </button>
       </div>
 
-      {/* Week selector strip */}
-      <div className="pill-strip" role="tablist" aria-label="Weeks">
-        {weeks.map((week) => (
-          <button
-            key={week.id}
-            type="button"
-            role="tab"
-            aria-selected={activeWeek?.id === week.id}
-            className={`week-pill ${activeWeek?.id === week.id ? 'active' : ''}`}
-            onClick={() => {
-              onSelectWeek(week.id);
-              setPayerFilter('All');
-            }}
-          >
-            {week.name}
-          </button>
-        ))}
+      {/* Week selector bar (scrollable weeks + always-visible New Week button) */}
+      <div className="week-bar">
+        <div
+          ref={pillStripRef}
+          className="pill-strip"
+          role="tablist"
+          aria-label="Weeks"
+          onWheel={handleStripWheel}
+        >
+          {weeks.map((week) => {
+            const isActive = activeWeek?.id === week.id;
+            return (
+              <button
+                key={week.id}
+                ref={isActive ? activePillRef : null}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                className={`week-pill ${isActive ? 'active' : ''}`}
+                onClick={() => {
+                  onSelectWeek(week.id);
+                  setPayerFilter('All');
+                }}
+              >
+                {week.name}
+              </button>
+            );
+          })}
+        </div>
         <button
           type="button"
           className="week-pill-add"
