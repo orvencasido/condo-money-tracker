@@ -45,3 +45,18 @@ npm run dev
 1. Open your deployed URL in **Safari** on iPhone or iPad.
 2. Tap the **Share** button.
 3. Tap **Add to Home Screen**.
+
+## 6-Hour Expense Reminders (iOS / iPadOS / Desktop Push)
+
+1. Generate VAPID keys once:
+   ```bash
+   npx web-push generate-vapid-keys
+   ```
+2. Add these environment variables in `.env.local` and your hosting provider (e.g., Vercel):
+   - `NEXT_PUBLIC_VAPID_PUBLIC_KEY`
+   - `VAPID_PRIVATE_KEY`
+   - `VAPID_SUBJECT` (e.g., `mailto:you@example.com`)
+   - `CRON_SECRET` (optional bearer token for `/api/push/send`)
+3. Run the `push_subscriptions` SQL block in [`supabase/schema.sql`](./supabase/schema.sql) inside your Supabase SQL Editor.
+4. Open the installed Home Screen app, tap the **Bell** icon in the top right, toggle **Every 6 hours** on, and tap **Send Test Notification** to verify.
+5. [`vercel.json`](./vercel.json) automatically triggers `/api/push/send` every 6 hours (`0 */6 * * *`). You can also trigger `GET /api/push/send` from any free cron service (like cron-job.org) with header `Authorization: Bearer <CRON_SECRET>`.

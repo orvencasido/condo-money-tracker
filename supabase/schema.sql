@@ -38,6 +38,17 @@ create table if not exists public.weekly_expenses (
   updated_at timestamptz not null default now()
 );
 
+-- 4. Push notification subscriptions (iOS / iPadOS / Desktop PWA)
+create table if not exists public.push_subscriptions (
+  id uuid primary key default gen_random_uuid(),
+  endpoint text not null unique,
+  p256dh text not null,
+  auth text not null,
+  user_agent text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
 create index if not exists idx_weekly_expenses_week_id on public.weekly_expenses(week_id);
 create index if not exists idx_to_pay_items_status on public.to_pay_items(is_paid, due_date);
 
@@ -46,11 +57,13 @@ grant usage on schema public to anon, authenticated;
 grant select, insert, update, delete on table public.to_pay_items to anon, authenticated;
 grant select, insert, update, delete on table public.weeks to anon, authenticated;
 grant select, insert, update, delete on table public.weekly_expenses to anon, authenticated;
+grant select, insert, update, delete on table public.push_subscriptions to anon, authenticated;
 
 -- Row Level Security (open to publishable/anon key; app uses shared PIN gate)
 alter table public.to_pay_items enable row level security;
 alter table public.weeks enable row level security;
 alter table public.weekly_expenses enable row level security;
+alter table public.push_subscriptions enable row level security;
 
 drop policy if exists "Allow all access to to_pay_items" on public.to_pay_items;
 create policy "Allow all access to to_pay_items" on public.to_pay_items
@@ -62,6 +75,10 @@ create policy "Allow all access to weeks" on public.weeks
 
 drop policy if exists "Allow all access to weekly_expenses" on public.weekly_expenses;
 create policy "Allow all access to weekly_expenses" on public.weekly_expenses
+  for all to anon, authenticated using (true) with check (true);
+
+drop policy if exists "Allow all access to push_subscriptions" on public.push_subscriptions;
+create policy "Allow all access to push_subscriptions" on public.push_subscriptions
   for all to anon, authenticated using (true) with check (true);
 
 -- ============================================================================

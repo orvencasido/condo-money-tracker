@@ -2,12 +2,15 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import {
+  Bell,
+  BellRing,
   CalendarRange,
   CheckCircle2,
   CloudUpload,
   Lock,
   WifiOff,
 } from 'lucide-react';
+import { getCurrentPushSubscription } from '@/lib/push';
 import {
   addToPayItem,
   addWeekSheet,
@@ -24,6 +27,7 @@ import {
 } from '@/lib/store';
 import type { ToPayItem, WeekSheet, WeeklyExpense } from '@/lib/types';
 import { PinLockScreen } from './PinLockScreen';
+import { RemindersSheet } from './RemindersSheet';
 import {
   AppBootSkeleton,
   ToPaySkeleton,
@@ -46,6 +50,8 @@ export function MoneyTrackerApp() {
   const [isOnline, setIsOnline] = useState(true);
   const [pendingCount, setPendingCount] = useState(0);
   const [isSyncing, setIsSyncing] = useState(false);
+  const [remindersOpen, setRemindersOpen] = useState(false);
+  const [pushSubscribed, setPushSubscribed] = useState(false);
 
   const [toPayItems, setToPayItems] = useState<ToPayItem[]>([]);
   const [weeks, setWeeks] = useState<WeekSheet[]>([]);
@@ -71,6 +77,9 @@ export function MoneyTrackerApp() {
       setIsOnline(navigator.onLine !== false);
     }
     setPendingCount(getPendingSyncCount());
+    getCurrentPushSubscription()
+      .then((sub) => setPushSubscribed(Boolean(sub)))
+      .catch(() => {});
   }, []);
 
   const loadData = useCallback(
@@ -309,6 +318,15 @@ export function MoneyTrackerApp() {
           <div className="header-actions">
             <button
               type="button"
+              className={`icon-btn ${pushSubscribed ? 'icon-btn-active' : ''}`}
+              onClick={() => setRemindersOpen(true)}
+              aria-label="Expense reminders"
+              title="Expense reminders (every 6 hours)"
+            >
+              {pushSubscribed ? <BellRing size={17} /> : <Bell size={17} />}
+            </button>
+            <button
+              type="button"
               className="icon-btn"
               onClick={handleLock}
               aria-label="Lock app"
@@ -413,6 +431,14 @@ export function MoneyTrackerApp() {
           </button>
         </div>
       </nav>
+
+      <RemindersSheet
+        open={remindersOpen}
+        subscribed={pushSubscribed}
+        onClose={() => setRemindersOpen(false)}
+        onSubscriptionChange={setPushSubscribed}
+        onNotify={showToast}
+      />
 
       {toast && (
         <div className="toast" role="status" aria-live="polite">
