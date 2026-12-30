@@ -4,7 +4,6 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   CalendarRange,
   CheckCircle2,
-  Leaf,
   Lock,
 } from 'lucide-react';
 import {
@@ -190,9 +189,15 @@ export function MoneyTrackerApp() {
     <div className="app-shell">
       <header className="top-header">
         <div className="top-header-inner">
+          <span className="header-spacer" aria-hidden="true" />
           <div className="brand">
-            <span className="brand-mark" aria-hidden="true">
-              <Leaf size={16} strokeWidth={2.2} />
+            <span className="brand-mark">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/icon-192.png"
+                alt="AdriOrbs icon"
+                className="app-icon-img"
+              />
             </span>
             <span className="brand-title">AdriOrbs - Condo Expenses</span>
           </div>

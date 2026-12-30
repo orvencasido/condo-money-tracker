@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Delete, Leaf } from 'lucide-react';
+import { Delete } from 'lucide-react';
 
 interface PinLockScreenProps {
   expectedPin: string;
@@ -61,8 +61,13 @@ export function PinLockScreen({ expectedPin, onUnlock }: PinLockScreenProps) {
   return (
     <main className="pin-screen">
       <div className="pin-card">
-        <div className="pin-logo" aria-hidden="true">
-          <Leaf size={26} strokeWidth={2} />
+        <div className="pin-logo">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/icon-192.png"
+            alt="AdriOrbs icon"
+            className="app-icon-img"
+          />
         </div>
         <h1 className="pin-title">AdriOrbs - Condo Expenses</h1>
         <p className="pin-subtitle">Enter passcode to continue</p>
