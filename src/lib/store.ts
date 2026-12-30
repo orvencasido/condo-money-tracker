@@ -56,9 +56,13 @@ export interface TrackerSnapshot {
 export async function fetchAllData(): Promise<TrackerSnapshot> {
   const sb = getSupabaseClient();
   if (!sb || !isSupabaseConfigured) {
+    const localWeeks = readLocal<WeekSheet[]>(LS_KEYS.weeks, SEED_WEEKS);
+    const sortedWeeks = [...localWeeks].sort(
+      (a, b) => b.sort_order - a.sort_order
+    );
     return {
       toPayItems: readLocal<ToPayItem[]>(LS_KEYS.toPay, SEED_TO_PAY_ITEMS),
-      weeks: readLocal<WeekSheet[]>(LS_KEYS.weeks, SEED_WEEKS),
+      weeks: sortedWeeks,
       expenses: readLocal<WeeklyExpense[]>(
         LS_KEYS.expenses,
         SEED_WEEKLY_EXPENSES
@@ -74,7 +78,11 @@ export async function fetchAllData(): Promise<TrackerSnapshot> {
       .order('is_paid', { ascending: true })
       .order('due_date', { ascending: true, nullsFirst: false })
       .order('created_at', { ascending: true }),
-    sb.from('weeks').select('*').order('sort_order', { ascending: true }),
+    sb
+      .from('weeks')
+      .select('*')
+      .order('sort_order', { ascending: false })
+      .order('created_at', { ascending: false }),
     sb
       .from('weekly_expenses')
       .select('*')

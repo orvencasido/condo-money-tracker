@@ -55,7 +55,7 @@ export function WeeklyView({
   onNotify,
 }: WeeklyViewProps) {
   const activeWeek = useMemo(
-    () => weeks.find((w) => w.id === selectedWeekId) || weeks[weeks.length - 1] || null,
+    () => weeks.find((w) => w.id === selectedWeekId) || weeks[0] || null,
     [weeks, selectedWeekId]
   );
 

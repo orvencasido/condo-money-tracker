@@ -68,7 +68,7 @@ export function MoneyTrackerApp() {
       setSource(snap.source);
       setSelectedWeekId((curr) => {
         if (curr && snap.weeks.some((w) => w.id === curr)) return curr;
-        return snap.weeks[snap.weeks.length - 1]?.id || null;
+        return snap.weeks[0]?.id || null;
       });
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Failed to load data';
@@ -130,7 +130,7 @@ export function MoneyTrackerApp() {
     const nextOrder =
       weeks.reduce((max, w) => Math.max(max, w.sort_order), 0) + 1;
     const created = await addWeekSheet(name, nextOrder);
-    setWeeks((prev) => [...prev, created]);
+    setWeeks((prev) => [created, ...prev]);
     setSelectedWeekId(created.id);
     showToast(`Created ${created.name}`);
   };
@@ -146,7 +146,7 @@ export function MoneyTrackerApp() {
     const remaining = weeks.filter((w) => w.id !== id);
     setWeeks(remaining);
     setExpenses((prev) => prev.filter((e) => e.week_id !== id));
-    setSelectedWeekId(remaining[remaining.length - 1]?.id || null);
+    setSelectedWeekId(remaining[0]?.id || null);
     showToast('Week deleted');
   };
 
