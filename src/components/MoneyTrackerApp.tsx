@@ -24,6 +24,11 @@ import {
 } from '@/lib/store';
 import type { ToPayItem, WeekSheet, WeeklyExpense } from '@/lib/types';
 import { PinLockScreen } from './PinLockScreen';
+import {
+  AppBootSkeleton,
+  ToPaySkeleton,
+  WeeklySkeleton,
+} from './SkeletonViews';
 import { ToPayView } from './ToPayView';
 import { WeeklyView } from './WeeklyView';
 
@@ -37,7 +42,6 @@ export function MoneyTrackerApp() {
   const [tab, setTab] = useState<ActiveTab>('to-pay');
   const [loading, setLoading] = useState(true);
   const [source, setSource] = useState<'supabase' | 'local'>('local');
-  const [noticeDismissed, setNoticeDismissed] = useState(false);
 
   const [isOnline, setIsOnline] = useState(true);
   const [pendingCount, setPendingCount] = useState(0);
@@ -261,11 +265,7 @@ export function MoneyTrackerApp() {
   };
 
   if (unlocked === null) {
-    return (
-      <div className="pin-screen">
-        <div className="spinner" />
-      </div>
-    );
+    return <AppBootSkeleton />;
   }
 
   if (!unlocked) {
@@ -321,22 +321,6 @@ export function MoneyTrackerApp() {
       </header>
 
       <main className="main-content">
-        {source === 'local' && !noticeDismissed && (
-          <div className="notice-banner" role="status">
-            <span>
-              <strong>Local preview mode:</strong> add your Supabase URL &amp;
-              publishable key in <code>.env.local</code> to sync live.
-            </span>
-            <button
-              type="button"
-              className="notice-dismiss"
-              onClick={() => setNoticeDismissed(true)}
-            >
-              Hide
-            </button>
-          </div>
-        )}
-
         {source === 'supabase' && (!isOnline || pendingCount > 0 || isSyncing) && (
           <div className="sync-banner" role="status" aria-live="polite">
             <span className="sync-banner-text">
@@ -380,10 +364,11 @@ export function MoneyTrackerApp() {
         )}
 
         {loading ? (
-          <div className="loading-wrap">
-            <div className="spinner" />
-            <span>Loading tracker…</span>
-          </div>
+          tab === 'to-pay' ? (
+            <ToPaySkeleton />
+          ) : (
+            <WeeklySkeleton />
+          )
         ) : tab === 'to-pay' ? (
           <ToPayView
             items={toPayItems}
