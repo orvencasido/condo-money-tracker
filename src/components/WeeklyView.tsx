@@ -282,7 +282,7 @@ export function WeeklyView({
   };
 
   return (
-    <section aria-label="Weekly expense sheets">
+    <section className="view-layout" aria-label="Weekly expense sheets">
       <div className="section-header">
         <div>
           <h1 className="page-title">Weekly</h1>
@@ -421,7 +421,7 @@ export function WeeklyView({
               </p>
             </div>
           ) : (
-            <div className="ios-list">
+            <div className="ios-list scroll-box">
               {filteredExpenses.map((item) => (
                 <div
                   key={item.id}

@@ -181,7 +181,7 @@ export function ToPayView({
   );
 
   return (
-    <section aria-label="To Pay bills">
+    <section className="view-layout" aria-label="To Pay bills">
       <div className="section-header">
         <div>
           <h1 className="page-title">To Pay</h1>
@@ -211,23 +211,23 @@ export function ToPayView({
           <p>Tap &ldquo;Add Bill&rdquo; to track rent, water, electricity, or dues.</p>
         </div>
       ) : (
-        <>
+        <div className="ios-list scroll-box">
           {pendingItems.length > 0 && (
             <>
-              <div className="list-group-label">
+              <div className="list-sticky-header">
                 Upcoming ({pendingItems.length})
               </div>
-              <div className="ios-list">{pendingItems.map(renderRow)}</div>
+              {pendingItems.map(renderRow)}
             </>
           )}
 
           {paidItems.length > 0 && (
             <>
-              <div className="list-group-label">Paid ({paidItems.length})</div>
-              <div className="ios-list">{paidItems.map(renderRow)}</div>
+              <div className="list-sticky-header">Paid ({paidItems.length})</div>
+              {paidItems.map(renderRow)}
             </>
           )}
-        </>
+        </div>
       )}
 
       {sheetOpen && (
