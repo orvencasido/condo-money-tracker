@@ -5,6 +5,7 @@ import {
   Download,
   Pencil,
   Plus,
+  Search,
   Trash2,
   X,
 } from 'lucide-react';
@@ -59,6 +60,7 @@ export function WeeklyView({
   );
 
   const [payerFilter, setPayerFilter] = useState<PayerFilter>('All');
+  const [searchQuery, setSearchQuery] = useState('');
 
   // Expense sheet state
   const [expSheetOpen, setExpSheetOpen] = useState(false);
@@ -84,15 +86,32 @@ export function WeeklyView({
   }, [expenses, activeWeek]);
 
   const filteredExpenses = useMemo(() => {
-    if (payerFilter === 'All') return weekExpenses;
+    const q = searchQuery.trim().toLowerCase();
     return weekExpenses.filter((e) => {
-      const p = (e.paid_by || '').trim();
-      if (payerFilter === 'Adrianne') return p === 'Adrianne';
-      if (payerFilter === 'Orven') return p === 'Orven';
-      if (payerFilter === 'Shared') return p === 'Adrianne & Orven';
-      return p !== 'Adrianne' && p !== 'Orven' && p !== 'Adrianne & Orven';
+      if (payerFilter !== 'All') {
+        const p = (e.paid_by || '').trim();
+        if (payerFilter === 'Adrianne' && p !== 'Adrianne') return false;
+        if (payerFilter === 'Orven' && p !== 'Orven') return false;
+        if (payerFilter === 'Shared' && p !== 'Adrianne & Orven') return false;
+        if (
+          payerFilter === 'Others' &&
+          (p === 'Adrianne' || p === 'Orven' || p === 'Adrianne & Orven')
+        ) {
+          return false;
+        }
+      }
+      if (!q) return true;
+      const haystack = [
+        e.name,
+        e.paid_by || '',
+        e.mode_of_payment || '',
+        formatDisplayDate(e.expense_date, e.date_label),
+      ]
+        .join(' ')
+        .toLowerCase();
+      return haystack.includes(q);
     });
-  }, [weekExpenses, payerFilter]);
+  }, [weekExpenses, payerFilter, searchQuery]);
 
   const summary = useMemo(() => {
     let total = 0;
@@ -392,7 +411,7 @@ export function WeeklyView({
             </div>
           </div>
 
-          {/* Filter Pills */}
+          {/* Filter Pills & Search */}
           <div className="week-toolbar">
             <div className="filter-pills" role="group" aria-label="Filter by payer">
               {(['All', 'Adrianne', 'Orven', 'Shared', 'Others'] as PayerFilter[]).map(
@@ -408,6 +427,30 @@ export function WeeklyView({
                 )
               )}
             </div>
+
+            <div className="week-search">
+              <span className="week-search-icon" aria-hidden="true">
+                <Search size={14} />
+              </span>
+              <input
+                type="text"
+                className="week-search-input"
+                placeholder="Search costs…"
+                aria-label="Search weekly costs"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  className="week-search-clear"
+                  onClick={() => setSearchQuery('')}
+                  aria-label="Clear search"
+                >
+                  <X size={13} />
+                </button>
+              )}
+            </div>
           </div>
 
           {/* Expenses List */}
@@ -415,9 +458,11 @@ export function WeeklyView({
             <div className="empty-state">
               <strong>No expenses here yet</strong>
               <p>
-                {payerFilter === 'All'
-                  ? `Tap "Add Cost" to log an expense for ${activeWeek.name}.`
-                  : `No expenses matching "${payerFilter}" in ${activeWeek.name}.`}
+                {searchQuery.trim()
+                  ? `No results for "${searchQuery.trim()}" in ${activeWeek.name}.`
+                  : payerFilter === 'All'
+                    ? `Tap "Add Cost" to log an expense for ${activeWeek.name}.`
+                    : `No expenses matching "${payerFilter}" in ${activeWeek.name}.`}
               </p>
             </div>
           ) : (
