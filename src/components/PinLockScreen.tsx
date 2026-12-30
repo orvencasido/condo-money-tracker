@@ -64,7 +64,7 @@ export function PinLockScreen({ expectedPin, onUnlock }: PinLockScreenProps) {
         <div className="pin-logo" aria-hidden="true">
           <Leaf size={26} strokeWidth={2} />
         </div>
-        <h1 className="pin-title">Condo Tracker</h1>
+        <h1 className="pin-title">AdriOrbs - Condo Expenses</h1>
         <p className="pin-subtitle">Enter passcode to continue</p>
 
         <div

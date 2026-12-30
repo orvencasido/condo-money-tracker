@@ -197,21 +197,12 @@ button {
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(78, 107, 80, 0.28) transparent;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
 
 .scroll-box::-webkit-scrollbar {
-  width: 5px;
-}
-
-.scroll-box::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.scroll-box::-webkit-scrollbar-thumb {
-  background: rgba(78, 107, 80, 0.25);
-  border-radius: 99px;
+  display: none;
 }
 
 .list-sticky-header {
@@ -488,23 +479,14 @@ button {
   align-items: center;
   gap: 8px;
   overflow-x: auto;
-  padding: 2px 2px 6px;
+  padding: 2px 2px;
   -webkit-overflow-scrolling: touch;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(78, 107, 80, 0.28) transparent;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
 
 .pill-strip::-webkit-scrollbar {
-  height: 4px;
-}
-
-.pill-strip::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.pill-strip::-webkit-scrollbar-thumb {
-  background: rgba(78, 107, 80, 0.25);
-  border-radius: 99px;
+  display: none;
 }
 
 .week-pill {

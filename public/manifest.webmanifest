@@ -1,6 +1,6 @@
 {
-  "name": "Condo Money Tracker",
-  "short_name": "Condo Tracker",
+  "name": "AdriOrbs - Condo Expenses",
+  "short_name": "AdriOrbs",
   "description": "Minimalist condo bills and weekly expense tracker.",
   "start_url": "/",
   "display": "standalone",

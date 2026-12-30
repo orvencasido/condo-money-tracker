@@ -58,6 +58,6 @@ export function exportWeekToExcel(
     sanitizeSheetName(week.name)
   );
 
-  const fileName = `Condo_Money_Tracker_${sanitizeFileName(week.name)}.xlsx`;
+  const fileName = `AdriOrbs_Condo_Expenses_${sanitizeFileName(week.name)}.xlsx`;
   XLSX.writeFile(workbook, fileName);
 }

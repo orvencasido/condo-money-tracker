@@ -1,4 +1,4 @@
-# Condo Money Tracker
+# AdriOrbs - Condo Expenses
 
 Minimalist, matcha-themed Progressive Web App (PWA) designed for iPhone, iPad, and desktop to track condo bills and weekly shared expenses.
 

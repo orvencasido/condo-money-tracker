@@ -194,7 +194,7 @@ export function MoneyTrackerApp() {
             <span className="brand-mark" aria-hidden="true">
               <Leaf size={16} strokeWidth={2.2} />
             </span>
-            <span className="brand-title">Condo Tracker</span>
+            <span className="brand-title">AdriOrbs - Condo Expenses</span>
           </div>
 
           <nav className="desktop-segmented" aria-label="Main navigation">

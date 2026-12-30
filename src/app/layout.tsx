@@ -3,14 +3,14 @@ import { ServiceWorkerRegistrar } from '@/components/ServiceWorkerRegistrar';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Condo Money Tracker',
+  title: 'AdriOrbs - Condo Expenses',
   description:
     'Minimalist matcha money tracker for condo bills and weekly shared expenses.',
   manifest: '/manifest.webmanifest',
   appleWebApp: {
     capable: true,
     statusBarStyle: 'default',
-    title: 'Condo Tracker',
+    title: 'AdriOrbs',
   },
   icons: {
     icon: [
