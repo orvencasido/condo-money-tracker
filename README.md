@@ -1,36 +1,47 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Condo Money Tracker
 
-## Getting Started
+Minimalist, matcha-themed Progressive Web App (PWA) designed for iPhone, iPad, and desktop to track condo bills and weekly shared expenses.
 
-First, run the development server:
+## Features
+
+- **To Pay** — Add, check/uncheck (auto-records Date Paid), edit, and delete recurring condo bills with optional amounts.
+- **Weekly Sheets** — Organize expenses by week (`Week 1`, `Week 2`, etc.), track **Name**, **Amount (₱)**, **Paid By** (`Adrianne`, `Orven`, `Adrianne & Orven`, or `Others`), **Mode of Payment** (`GCash`, `Cash`, `Maribank`, `Metrobank`, `BPI`, `Maya`, or custom), and **Date**.
+- **Automatic Totals & Split** — Live weekly total plus per-person breakdown (`Adrianne`, `Orven`, `Shared`).
+- **Excel Export** — One-tap export of any week to `.xlsx` with formatted amounts and a `TOTAL` row.
+- **Shared PIN Lock** — Minimalist iOS-style passcode screen (`NEXT_PUBLIC_APP_PIN`).
+- **iOS / iPadOS PWA Ready** — Standalone display, safe-area insets, Apple Touch Icon, and native iOS font stack.
+
+## Setup
+
+### 1. Configure Environment Variables
+
+Copy `.env.example` to `.env.local` and paste your Supabase URL, publishable key, and desired shared PIN:
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+cp .env.example .env.local
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+```env
+NEXT_PUBLIC_SUPABASE_URL=https://your-project-id.supabase.co
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_your_key_here
+NEXT_PUBLIC_APP_PIN=1234
+```
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### 2. Run Supabase Schema & Data Migration
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. Open your Supabase Dashboard → **SQL Editor**.
+2. Copy the entire contents of [`supabase/schema.sql`](./supabase/schema.sql) and run it.
+3. This creates the `to_pay_items`, `weeks`, and `weekly_expenses` tables, sets up RLS policies, and migrates all existing data (`To Pay` + `Week 1` through `Week 4`). It is safe to re-run without duplicating rows.
 
-## Learn More
+### 3. Run Locally
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+npm install
+npm run dev
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Install on iPhone / iPad (PWA)
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. Open your deployed URL in **Safari** on iPhone or iPad.
+2. Tap the **Share** button.
+3. Tap **Add to Home Screen**.
