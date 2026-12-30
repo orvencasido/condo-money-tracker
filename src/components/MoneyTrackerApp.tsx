@@ -4,7 +4,9 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   CalendarRange,
   CheckCircle2,
+  CloudUpload,
   Lock,
+  WifiOff,
 } from 'lucide-react';
 import {
   addToPayItem,
@@ -14,7 +16,9 @@ import {
   deleteWeekSheet,
   deleteWeeklyExpense,
   fetchAllData,
+  getPendingSyncCount,
   renameWeekSheet,
+  syncPendingQueue,
   updateToPayItem,
   updateWeeklyExpense,
 } from '@/lib/store';
@@ -35,6 +39,10 @@ export function MoneyTrackerApp() {
   const [source, setSource] = useState<'supabase' | 'local'>('local');
   const [noticeDismissed, setNoticeDismissed] = useState(false);
 
+  const [isOnline, setIsOnline] = useState(true);
+  const [pendingCount, setPendingCount] = useState(0);
+  const [isSyncing, setIsSyncing] = useState(false);
+
   const [toPayItems, setToPayItems] = useState<ToPayItem[]>([]);
   const [weeks, setWeeks] = useState<WeekSheet[]>([]);
   const [expenses, setExpenses] = useState<WeeklyExpense[]>([]);
@@ -45,7 +53,7 @@ export function MoneyTrackerApp() {
     setToast(msg);
     setTimeout(() => {
       setToast((curr) => (curr === msg ? null : curr));
-    }, 2400);
+    }, 2600);
   }, []);
 
   useEffect(() => {
@@ -55,33 +63,92 @@ export function MoneyTrackerApp() {
     } catch {
       setUnlocked(false);
     }
+    if (typeof navigator !== 'undefined') {
+      setIsOnline(navigator.onLine !== false);
+    }
+    setPendingCount(getPendingSyncCount());
   }, []);
 
-  const loadData = useCallback(async () => {
-    setLoading(true);
+  const loadData = useCallback(
+    async (silent = false) => {
+      if (!silent) setLoading(true);
+      try {
+        const snap = await fetchAllData();
+        setToPayItems(snap.toPayItems);
+        setWeeks(snap.weeks);
+        setExpenses(snap.expenses);
+        setSource(snap.source);
+        setPendingCount(snap.pendingCount);
+        setSelectedWeekId((curr) => {
+          if (curr && snap.weeks.some((w) => w.id === curr)) return curr;
+          return snap.weeks[0]?.id || null;
+        });
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Failed to load data';
+        showToast(msg);
+      } finally {
+        if (!silent) setLoading(false);
+      }
+    },
+    [showToast]
+  );
+
+  const runAutoSync = useCallback(async () => {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+    const queuedBefore = getPendingSyncCount();
+    if (queuedBefore > 0) setIsSyncing(true);
     try {
-      const snap = await fetchAllData();
-      setToPayItems(snap.toPayItems);
-      setWeeks(snap.weeks);
-      setExpenses(snap.expenses);
-      setSource(snap.source);
-      setSelectedWeekId((curr) => {
-        if (curr && snap.weeks.some((w) => w.id === curr)) return curr;
-        return snap.weeks[0]?.id || null;
-      });
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Failed to load data';
-      showToast(msg);
+      const result = await syncPendingQueue();
+      setPendingCount(result.remainingCount);
+      if (result.syncedCount > 0) {
+        showToast(
+          `Synced ${result.syncedCount} offline ${
+            result.syncedCount === 1 ? 'change' : 'changes'
+          }`
+        );
+      }
+      await loadData(true);
     } finally {
-      setLoading(false);
+      setIsSyncing(false);
     }
-  }, [showToast]);
+  }, [loadData, showToast]);
 
   useEffect(() => {
     if (unlocked) {
-      loadData();
+      loadData(false);
     }
   }, [unlocked, loadData]);
+
+  useEffect(() => {
+    if (!unlocked) return;
+
+    const handleOnline = () => {
+      setIsOnline(true);
+      runAutoSync();
+    };
+    const handleOffline = () => {
+      setIsOnline(false);
+    };
+    const handleVisibility = () => {
+      if (
+        document.visibilityState === 'visible' &&
+        navigator.onLine !== false
+      ) {
+        setIsOnline(true);
+        runAutoSync();
+      }
+    };
+
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    document.addEventListener('visibilitychange', handleVisibility);
+
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
+  }, [unlocked, runAutoSync]);
 
   const handleUnlock = () => {
     try {
@@ -105,72 +172,92 @@ export function MoneyTrackerApp() {
   const handleAddToPay = async (
     input: Omit<ToPayItem, 'id' | 'created_at' | 'updated_at'>
   ) => {
-    const created = await addToPayItem(input);
-    setToPayItems((prev) => [...prev, created]);
-    showToast(`Added "${created.name}"`);
+    const { item, queued } = await addToPayItem(input);
+    setToPayItems((prev) => [...prev, item]);
+    setPendingCount(getPendingSyncCount());
+    showToast(
+      queued ? `Saved "${item.name}" offline` : `Added "${item.name}"`
+    );
   };
 
   const handleUpdateToPay = async (
     id: string,
     patch: Partial<Omit<ToPayItem, 'id'>>
   ) => {
-    const updated = await updateToPayItem(id, patch);
-    setToPayItems((prev) => prev.map((i) => (i.id === id ? updated : i)));
+    const { item, queued } = await updateToPayItem(id, patch);
+    setToPayItems((prev) => prev.map((i) => (i.id === id ? item : i)));
+    setPendingCount(getPendingSyncCount());
+    if (queued) showToast('Saved offline — will sync when online');
   };
 
   const handleDeleteToPay = async (id: string) => {
-    await deleteToPayItem(id);
+    const { queued } = await deleteToPayItem(id);
     setToPayItems((prev) => prev.filter((i) => i.id !== id));
-    showToast('Bill deleted');
+    setPendingCount(getPendingSyncCount());
+    showToast(queued ? 'Deleted offline — will sync' : 'Bill deleted');
   };
 
   // Week handlers
   const handleAddWeek = async (name: string) => {
     const nextOrder =
       weeks.reduce((max, w) => Math.max(max, w.sort_order), 0) + 1;
-    const created = await addWeekSheet(name, nextOrder);
-    setWeeks((prev) => [created, ...prev]);
-    setSelectedWeekId(created.id);
-    showToast(`Created ${created.name}`);
+    const { week, queued } = await addWeekSheet(name, nextOrder);
+    setWeeks((prev) => [week, ...prev]);
+    setSelectedWeekId(week.id);
+    setPendingCount(getPendingSyncCount());
+    showToast(
+      queued ? `Created ${week.name} offline` : `Created ${week.name}`
+    );
   };
 
   const handleRenameWeek = async (id: string, name: string) => {
-    const updated = await renameWeekSheet(id, name);
-    setWeeks((prev) => prev.map((w) => (w.id === id ? updated : w)));
-    showToast(`Renamed to ${updated.name}`);
+    const { week, queued } = await renameWeekSheet(id, name);
+    setWeeks((prev) => prev.map((w) => (w.id === id ? week : w)));
+    setPendingCount(getPendingSyncCount());
+    showToast(
+      queued
+        ? `Renamed to ${week.name} offline`
+        : `Renamed to ${week.name}`
+    );
   };
 
   const handleDeleteWeek = async (id: string) => {
-    await deleteWeekSheet(id);
+    const { queued } = await deleteWeekSheet(id);
     const remaining = weeks.filter((w) => w.id !== id);
     setWeeks(remaining);
     setExpenses((prev) => prev.filter((e) => e.week_id !== id));
     setSelectedWeekId(remaining[0]?.id || null);
-    showToast('Week deleted');
+    setPendingCount(getPendingSyncCount());
+    showToast(queued ? 'Week deleted offline — will sync' : 'Week deleted');
   };
 
   // Expense handlers
   const handleAddExpense = async (
     input: Omit<WeeklyExpense, 'id' | 'created_at' | 'updated_at'>
   ) => {
-    const created = await addWeeklyExpense(input);
-    setExpenses((prev) => [...prev, created]);
-    showToast(`Added "${created.name}"`);
+    const { expense, queued } = await addWeeklyExpense(input);
+    setExpenses((prev) => [...prev, expense]);
+    setPendingCount(getPendingSyncCount());
+    showToast(
+      queued ? `Saved "${expense.name}" offline` : `Added "${expense.name}"`
+    );
   };
 
   const handleUpdateExpense = async (
     id: string,
     patch: Partial<Omit<WeeklyExpense, 'id'>>
   ) => {
-    const updated = await updateWeeklyExpense(id, patch);
-    setExpenses((prev) => prev.map((e) => (e.id === id ? updated : e)));
-    showToast('Expense updated');
+    const { expense, queued } = await updateWeeklyExpense(id, patch);
+    setExpenses((prev) => prev.map((e) => (e.id === id ? expense : e)));
+    setPendingCount(getPendingSyncCount());
+    showToast(queued ? 'Updated offline — will sync' : 'Expense updated');
   };
 
   const handleDeleteExpense = async (id: string) => {
-    await deleteWeeklyExpense(id);
+    const { queued } = await deleteWeeklyExpense(id);
     setExpenses((prev) => prev.filter((e) => e.id !== id));
-    showToast('Expense deleted');
+    setPendingCount(getPendingSyncCount());
+    showToast(queued ? 'Deleted offline — will sync' : 'Expense deleted');
   };
 
   if (unlocked === null) {
@@ -247,6 +334,48 @@ export function MoneyTrackerApp() {
             >
               Hide
             </button>
+          </div>
+        )}
+
+        {source === 'supabase' && (!isOnline || pendingCount > 0 || isSyncing) && (
+          <div className="sync-banner" role="status" aria-live="polite">
+            <span className="sync-banner-text">
+              {!isOnline ? (
+                <>
+                  <WifiOff size={14} />
+                  <span>
+                    Offline mode
+                    {pendingCount > 0
+                      ? ` · ${pendingCount} ${
+                          pendingCount === 1 ? 'change' : 'changes'
+                        } waiting to sync`
+                      : ' · Changes will sync when online'}
+                  </span>
+                </>
+              ) : isSyncing ? (
+                <>
+                  <CloudUpload size={14} />
+                  <span>Syncing offline changes…</span>
+                </>
+              ) : (
+                <>
+                  <CloudUpload size={14} />
+                  <span>
+                    {pendingCount}{' '}
+                    {pendingCount === 1 ? 'change' : 'changes'} waiting to sync
+                  </span>
+                </>
+              )}
+            </span>
+            {isOnline && !isSyncing && pendingCount > 0 && (
+              <button
+                type="button"
+                className="notice-dismiss"
+                onClick={runAutoSync}
+              >
+                Sync now
+              </button>
+            )}
           </div>
         )}
 
